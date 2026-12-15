@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Lentera Kembar — Cari Perbedaannya</title>
+<meta name="description" content="Lentera Kembar: game cari perbedaan dua gambar kembar di pasar malam, pelabuhan, taman, stasiun, warung, dan atap kota.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <!-- HUD: persistent layer, never rebuilt per click (anti-flicker) -->
+    <header id="hud">
+      <div class="hud-left">
+        <span id="hud-title">🏮 Lentera Kembar</span>
+        <span id="hud-level" class="pill">Level 1 · Pasar Malam Lentera</span>
+      </div>
+      <div class="hud-mid">
+        <span id="hud-found" class="pill big">🔍 <b id="found-count">0/7</b> · sisa <b id="left-count">7</b></span>
+        <span id="hud-timer" class="pill big">⏱ <b id="timer-val">4:00</b></span>
+        <span id="hud-score" class="pill big">⭐ <b id="score-val">0</b></span>
+        <span id="hud-combo" class="pill combo hidden">🔥 Combo ×<b id="combo-val">2</b></span>
+      </div>
+      <div class="hud-right">
+        <button id="btn-hint" class="hbtn" title="Petunjuk (H)">💡 <span id="hint-count">3</span></button>
+        <button id="btn-pause" class="hbtn" title="Jeda (P)">⏸</button>
+        <button id="btn-restart" class="hbtn" title="Ulang level">↻</button>
+        <button id="btn-mute" class="hbtn" title="Suara (M)">🔊</button>
+        <button id="btn-menu" class="hbtn" title="Pilih level">☰</button>
+      </div>
+    </header>
+    <div id="progress"><div id="progress-bar"></div></div>
+
+    <main id="board">
+      <canvas id="cv" width="1240" height="560" aria-label="Dua gambar kembar. Klik perbedaan yang kamu temukan di gambar mana pun."></canvas>
+      <div id="toast" class="hidden"></div>
+    </main>
+
+    <footer id="foot">
+      <span>Klik / sentuh perbedaan di gambar mana pun</span>
+      <span class="keys">⌨ Panah: bidik · Enter: tandai · H: petunjuk · P: jeda · M: suara · F: layar penuh</span>
+      <span id="foot-mode" class="pill">Mode: Santai</span>
+    </footer>
+
+    <!-- Overlays: fade only when the screen changes -->
+    <section id="ov-title" class="overlay">
+      <div class="card title-card">
+        <div class="lanterns" aria-hidden="true"><span>🏮</span><span>🏮</span><span>🏮</span></div>
+        <h1>Lentera Kembar</h1>
+        <p class="sub">Dua gambar kembar, segelintir perbedaan.<br>Temukan semuanya sebelum lampion padam!</p>
+        <div class="mode-row" role="group" aria-label="Pilih mode">
+          <button id="mode-relax" class="mode-btn selected">🌙 Santai<small>tanpa batas waktu</small></button>
+          <button id="mode-timed" class="mode-btn">⏱ Kejar Waktu<small>timer + bonus cepat</small></button>
+        </div>
+        <button id="btn-play" class="primary">▶ &nbsp;Main</button>
+        <button id="btn-levels" class="ghost">Pilih Level (6 tempat)</button>
+        <p class="how">Klik perbedaan di gambar kiri <b>atau</b> kanan · klik salah kena penalti · 💡 petunjuk terbatas</p>
+        <p class="version">v1.0</p>
+      </div>
+    </section>
+
+    <section id="ov-select" class="overlay hidden">
+      <div class="card select-card">
+        <h2>Pilih Tempat</h2>
+        <p class="sub" id="select-sub">Enam tempat, makin malam makin jeli matamu harus bekerja.</p>
+        <div id="level-grid"></div>
+        <button id="btn-select-back" class="ghost">← Kembali</button>
+      </div>
+    </section>
+
+    <section id="ov-pause" class="overlay hidden">
+      <div class="card">
+        <h2>⏸ Jeda</h2>
+        <p class="sub">Lampionnya menunggu. Gambar disembunyikan biar adil.</p>
+        <button id="btn-resume" class="primary">▶ Lanjut</button>
+        <button id="btn-pause-restart" class="ghost">↻ Ulang Level</button>
+        <button id="btn-pause-menu" class="ghost">☰ Pilih Level</button>
+      </div>
+    </section>
+
+    <section id="ov-win" class="overlay hidden">
+      <div class="card">
+        <h2 id="win-title">🎉 Semua Ketemu!</h2>
+        <div id="win-stars" aria-label="Bintang"></div>
+        <p class="sub" id="win-stats"></p>
+        <div id="win-list"></div>
+        <button id="btn-next" class="primary">Level Berikutnya →</button>
+        <button id="btn-win-replay" class="ghost">↻ Main Lagi</button>
+        <button id="btn-win-menu" class="ghost">☰ Pilih Level</button>
+      </div>
+    </section>
+
+    <section id="ov-lose" class="overlay hidden">
+      <div class="card">
+        <h2>🌑 Lampion Padam…</h2>
+        <p class="sub" id="lose-stats"></p>
+        <button id="btn-lose-retry" class="primary">↻ Coba Lagi</button>
+        <button id="btn-lose-menu" class="ghost">☰ Pilih Level</button>
+      </div>
+    </section>
+
+    <section id="ov-rotate" class="overlay hidden">
+      <div class="card">
+        <div class="rotate-icon" aria-hidden="true">📱↻</div>
+        <h2>Putar HP ke Landscape</h2>
+        <p class="sub">Dua gambar kembar paling enak dilihat menyamping, biar perbedaannya kelihatan jelas.</p>
+        <button id="btn-play-anyway" class="primary">Main Saja</button>
+      </div>
+    </section>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
