@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏮</text></svg>">
-    <title>Lentera Kembar — Cari Perbedaannya</title>
-<meta name="description" content="Lentera Kembar: game cari perbedaan dua gambar kembar di pasar malam, pelabuhan, taman, stasiun, warung, dan atap kota.">
-<link rel="stylesheet" href="style.css">
+    <title>Lentera Kembar v1.2 — Cari Perbedaannya</title>
+<meta name="description" content="Lentera Kembar: game cari perbedaan dua gambar kembar di taman pagi, pelabuhan, pasar malam, atap kota, bengkel lentera, dan festival sungai.">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 <div id="wrap">
@@ -15,10 +15,10 @@
     <header id="hud">
       <div class="hud-left">
         <span id="hud-title">🏮 Lentera Kembar</span>
-        <span id="hud-level" class="pill">Level 1 · Pasar Malam Lentera</span>
+        <span id="hud-level" class="pill">Level 1 · Taman Kota Pagi</span>
       </div>
       <div class="hud-mid">
-        <span id="hud-found" class="pill big">🔍 <b id="found-count">0/7</b> · sisa <b id="left-count">7</b></span>
+        <span id="hud-found" class="pill big">🔍 <b id="found-count">0/5</b> · sisa <b id="left-count">5</b></span>
         <span id="hud-timer" class="pill big">⏱ <b id="timer-val">4:00</b></span>
         <span id="hud-score" class="pill big">⭐ <b id="score-val">0</b></span>
         <span id="hud-combo" class="pill combo hidden">🔥 Combo ×<b id="combo-val">2</b></span>
@@ -57,7 +57,7 @@
         <button id="btn-play" class="primary">▶ &nbsp;Main</button>
         <button id="btn-levels" class="ghost">Pilih Level (6 tempat)</button>
         <p class="how">Klik perbedaan di gambar kiri <b>atau</b> kanan · klik salah kena penalti · 💡 petunjuk terbatas</p>
-        <p class="version">v1.1</p>
+        <p class="version">v1.2</p>
       </div>
     </section>
 
@@ -101,16 +101,14 @@
       </div>
     </section>
 
-    <section id="ov-rotate" class="overlay hidden">
-      <div class="card">
-        <div class="rotate-icon" aria-hidden="true">📱↻</div>
-        <h2>Putar HP ke Landscape</h2>
-        <p class="sub">Dua gambar kembar paling enak dilihat menyamping, biar perbedaannya kelihatan jelas.</p>
-        <button id="btn-play-anyway" class="primary">Main Saja</button>
-      </div>
-    </section>
+  </div>
+  <!-- Portrait hint: a suggestion only, never a wall. Panels stack
+       top/bottom in portrait so the game is fully playable upright. -->
+  <div id="rotate-banner" class="hidden" role="note">
+    <span>📱 Putar HP ke landscape untuk gambar lebih besar</span>
+    <button id="btn-banner-close" aria-label="Tutup saran">✕</button>
   </div>
 </div>
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src/main.js?v=12"></script>
 </body>
 </html>

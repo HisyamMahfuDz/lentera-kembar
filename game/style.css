@@ -1,4 +1,5 @@
-/* Lentera Kembar — fixed 1280x720 stage, absolutely centred and scaled
+/* Lentera Kembar — fixed logical stage per orientation (1280x720 landscape,
+   680x1330 portrait with panels stacked), absolutely centred and scaled
    from its container (ResizeObserver in main.js). No layout reflow per
    click; overlays fade only on screen change. */
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -182,7 +183,32 @@ body {
   font-size: 14px; font-weight: 700; padding: 5px 12px; border-radius: 999px;
   background: rgba(149, 224, 108, .16); border: 1.5px solid rgba(149, 224, 108, .55); color: #d8f7c3;
 }
-.rotate-icon { font-size: 64px; margin-bottom: 8px; animation: sway 1.6s ease-in-out infinite alternate; }
+/* ---------- portrait: stacked panels, wrapped HUD, suggestion banner --- */
+html.portrait #stage { width: 680px; height: 1330px; padding: 10px 14px 6px; }
+html.portrait #hud { height: auto; flex-wrap: wrap; row-gap: 6px; }
+html.portrait #hud-title { font-size: 22px; }
+html.portrait .pill { font-size: 15px; padding: 5px 11px; }
+html.portrait .pill.big { font-size: 17px; padding: 6px 13px; }
+html.portrait #board { width: 628px; height: 1108px; }
+html.portrait #cv { width: 620px; height: 1100px; }
+html.portrait #foot .keys { display: none; }
+html.portrait .card { width: 600px; max-height: 1240px; }
+html.portrait .select-card { width: 640px; }
+html.portrait #level-grid { grid-template-columns: repeat(2, 1fr); }
+#rotate-banner {
+  position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+  z-index: 30; display: flex; align-items: center; gap: 12px;
+  background: rgba(23, 18, 51, .94); color: #ffe9a8;
+  border: 1.5px solid #ffd88a; border-radius: 999px;
+  padding: 9px 10px 9px 18px; font-size: 14px; font-weight: 700;
+  max-width: 94vw; text-align: center; line-height: 1.3;
+  box-shadow: 0 10px 30px rgba(0,0,0,.5);
+}
+#btn-banner-close {
+  width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+  background: rgba(255,246,227,.14); color: #fdf6e3;
+  border: 1px solid rgba(255,216,138,.5); font-size: 14px; font-family: inherit;
+}
 
 /* touch: kill expensive effects */
 @media (pointer: coarse) {
@@ -192,7 +218,7 @@ body {
   #win-stars span.earned { text-shadow: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lanterns span, .rotate-icon, #hud-timer.low { animation: none; }
+  .lanterns span, #hud-timer.low { animation: none; }
   .overlay.enter, .overlay.enter .card { animation-duration: .01s; }
 }
 

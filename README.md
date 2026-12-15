@@ -7,12 +7,12 @@
 
 Dua gambar kembar, segelintir perbedaan. Temukan semuanya sebelum lampion padam!
 
-Game *spot the difference* dengan enam tempat yang digambar prosedural di canvas:
-Pasar Malam Lentera, Pelabuhan Senja, Taman Kota Pagi, Atap Kota Senja,
-Bengkel Lentera, dan Festival Lentera Sungai. Tiap level punya 7–10
-perbedaan (warna lampion, jarum jam, balon hilang, payung hilang, kucing
-berpindah, dan lain-lain) — klik di gambar kiri **atau** kanan, keduanya
-ditandai sekaligus.
+Game *spot the difference* dengan enam tempat yang digambar prosedural di canvas,
+urut dari yang termudah: Taman Kota Pagi, Pelabuhan Senja, Pasar Malam Lentera,
+Atap Kota Senja, Bengkel Lentera, dan Festival Lentera Sungai. Jumlah perbedaan
+naik bertahap 5-6-7-7-8-9 (total 42; tidak ada yang cuma beda warna — selalu
+ada beda bentuk, ukuran, jumlah, atau keberadaan). Klik di gambar mana pun,
+keduanya ditandai sekaligus.
 
 ## Cara main
 
@@ -26,7 +26,8 @@ ditandai sekaligus.
 - Selesaikan level untuk dapat 1–3 ★; bintang tersimpan di browser.
 - **Keyboard**: panah menggerakkan bidikan, Enter/Space menandai, H petunjuk,
   P jeda, M suara, F layar penuh.
-- Di HP portrait muncul ajakan memutar ke landscape (ada tombol "Main Saja").
+- Di HP portrait dua gambar tersusun atas-bawah dan tetap bisa dimainkan;
+  banner kecil menyarankan landscape untuk gambar lebih besar (bisa ditutup).
 
 ## Menjalankan
 

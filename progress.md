@@ -16,3 +16,12 @@ Hasil: 22/22 PASS (CDP Chrome headless), console error 0, network hanya 127.0.0.
 - Toleransi tap min 46px panel, cooldown salah tap 650ms, favicon inline
 - Test puppeteer-core+Chrome: 16/16 PASS (gameplay, toleransi, cooldown, hint, 6 level, win, portrait overlay, landscape, 0 console error, 0 network eksternal)
 - Screenshot baru 4: pelabuhan, taman pagi, bengkel, festival sungai
+
+## v1.2 revisi terbatas (kritik Claude putaran 2: UX HP 5,5)
+- Skill dibaca: router (+game-feel, game-ui-ux), develop-web-game. Keputusan: satu scaling policy per orientasi, juice kecil per event (ring+vibrate), HUD event-driven tetap.
+- Portrait HP: panel bertumpuk atas-bawah (canvas 620x1100, stage 680x1330), overlay putar dihapus, banner saran landscape bisa ditutup. DPR cap 2, loop pause saat tab nonaktif.
+- Urutan level: Taman Pagi dulu, Pasar Malam ke tengah; kurva perbedaan 5,6,7,7,8,9 = 42.
+- Audit animasi: semua gerak ambien fungsi murni satu clock t yang sama untuk dua panel + RNG seed sama — tidak bisa dikira perbedaan. Diff hue-only diperbaiki: lantern ukuran+band, awning jumlah garis, tree ukuran/jumlah buah, hat bentuk cap runcing, flag pennant segitiga, flower jumlah kelopak.
+- Feedback: cincin emas melebar saat ketemu, vibrate tick/double-buzz.
+- Cache-bust ?v=12 di CSS/JS/import, penanda v1.2, git tag v1.1 sebagai fallback.
+- Test CDP Chrome headless 17/17 PASS (urutan/kurva, tap panel bawah portrait, banner, cooldown, hint, win, DPR, 0 console error, 0 network eksternal). Screenshot baru 4 entry + portrait.

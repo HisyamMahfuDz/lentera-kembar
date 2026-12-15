@@ -5,10 +5,11 @@
 // screenshots/ from beside this file to /output and writes /output/dossier.json,
 // the summary the judge reads, with the vendored make.fun library.
 //
-// Six twin scenes (night market, harbour at dusk, city garden, small station,
-// grandmother's food stall, midnight rooftops), 7-10 differences each, combo
-// scoring, limited hints, relax/timed modes, keyboard crosshair, WebAudio
-// sound. Screenshots in screenshots/ (the first by name is the cover).
+// Six twin scenes in difficulty order (morning garden, harbour at dusk,
+// night market, rooftops at dusk, lantern workshop, river lantern festival),
+// 5-6-7-7-8-9 differences (42 total, none hue-only), combo scoring, limited
+// hints, relax/timed modes, keyboard crosshair, WebAudio sound, stacked
+// panels on portrait phones. Screenshots in screenshots/ (first = cover).
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:

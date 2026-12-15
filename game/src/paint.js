@@ -1,9 +1,14 @@
-// Lentera Kembar v1.1 — six hand-composed scenes, one painter per level.
+// Lentera Kembar v1.2 — six hand-composed scenes, one painter per level.
 // Each level owns its horizon, silhouette rhythm, palette and asset family;
 // the only shared motif is a small lantern (the game's namesake). Difference
 // widgets are drawn last at the exact panel coordinates in levels.js.
+// Animation audit (v1.2): every moving element — swaying lanterns, bobbing
+// boat/balloon, blinking beacons, laundry, fountain jet, drifting festival
+// lanterns — is a pure function of the single clock `t` main.js passes in,
+// and both panels receive the identical `t` and the identical seeded RNG
+// sequence, so ambient motion can never masquerade as a difference.
 
-import { DIFFS, PANEL_W, PANEL_H } from './levels.js';
+import { DIFFS, PANEL_W, PANEL_H } from './levels.js?v=12';
 
 export function rng(seed) {
   let s = seed >>> 0;
@@ -106,7 +111,12 @@ function drawDiff(c, id, variant, t) {
       }
       break;
     }
-    case 'lantern': lantern(c, x, y, 1.25, B ? '#2ec4b6' : '#ff5964', t); break;
+    case 'lantern': {
+      // colour + size + a dark band on B, so it never reads as hue-only
+      lantern(c, x, y, B ? 0.92 : 1.25, B ? '#2ec4b6' : '#ff5964', t);
+      if (B) { c.fillStyle = 'rgba(16,60,58,0.85)'; c.fillRect(x - 12, y - 3, 24, 6); }
+      break;
+    }
     case 'clock': {
       circ(c, x, y, 30, '#fdf6e3');
       c.beginPath(); c.arc(x, y, 30, 0, TAU); c.strokeStyle = '#4a3566'; c.lineWidth = 5; c.stroke();
@@ -150,13 +160,15 @@ function drawDiff(c, id, variant, t) {
       break;
     }
     case 'awning': {
+      // B: half as many, twice-as-wide stripes — count change, not just hue
       const cols = B ? ['#7b5ea7', '#f4ead8'] : ['#ff7b54', '#fdf0d5'];
-      for (let i = 0; i < 6; i++) {
+      const n = B ? 3 : 6, w = 108 / n;
+      for (let i = 0; i < n; i++) {
         c.beginPath();
-        c.moveTo(x - 54 + i * 18, y - 20); c.lineTo(x - 36 + i * 18, y - 20);
-        c.lineTo(x - 31 + i * 18, y + 12); c.lineTo(x - 59 + i * 18, y + 12);
+        c.moveTo(x - 54 + i * w, y - 20); c.lineTo(x - 54 + (i + 1) * w, y - 20);
+        c.lineTo(x - 49 + (i + 1) * w, y + 12); c.lineTo(x - 59 + i * w, y + 12);
         c.closePath(); c.fillStyle = cols[i % 2]; c.fill();
-        circ(c, x - 45 + i * 18, y + 13, 9, cols[i % 2]);
+        circ(c, x - 54 + (i + 0.5) * w, y + 13, w / 2, cols[i % 2]);
       }
       break;
     }
@@ -165,10 +177,20 @@ function drawDiff(c, id, variant, t) {
       circ(c, x, y - 34, 36, '#2e7d5b'); circ(c, x - 30, y - 12, 26, '#35916a');
       circ(c, x + 30, y - 12, 26, '#27704f'); circ(c, x, y - 8, 28, '#2f8a63');
       const fruit = B ? '#5ec8e6' : '#ff5964';
-      for (const [fx, fy] of [[-22, -30], [14, -44], [26, -14], [-8, -12], [4, -26]]) circ(c, x + fx, y + fy, 5.5, fruit);
+      // B: fewer, much bigger fruit — size/count change alongside colour
+      const spots = B ? [[-18, -34], [20, -20], [2, -8]]
+        : [[-22, -30], [14, -44], [26, -14], [-8, -12], [4, -26]];
+      for (const [fx, fy] of spots) circ(c, x + fx, y + fy, B ? 9.5 : 5.5, fruit);
       break;
     }
-    case 'hat': person(c, x, y + 42, 1.05, '#3e7cb1', '#e8b48c', B ? '#ffd166' : '#e63946'); break;
+    case 'hat': {
+      person(c, x, y + 42, 1.05, '#3e7cb1', '#e8b48c', B ? null : '#e63946');
+      if (B) { // tall pointed cap instead of a wide-brim hat: pure shape change
+        tri(c, x - 13, y - 38, x + 13, y - 38, x + 3, y - 74, '#ffd166');
+        circ(c, x + 3, y - 74, 5, '#e63946');
+      }
+      break;
+    }
     case 'umbrella': {
       if (B) break;
       seg(c, x, y - 6, x, y + 40, '#4a3566', 4);
@@ -184,8 +206,15 @@ function drawDiff(c, id, variant, t) {
       seg(c, x - 16, y - 36, x - 16, y + 38, '#d8d2e8', 4.4);
       const wave = Math.sin(t * 0.006) * 3;
       c.beginPath();
-      c.moveTo(x - 16, y - 36); c.quadraticCurveTo(x + 8, y - 40 + wave, x + 32, y - 32 + wave);
-      c.quadraticCurveTo(x + 8, y - 24 + wave, x - 16, y - 18); c.closePath();
+      if (B) { // triangular pennant instead of a rectangular flag
+        c.moveTo(x - 16, y - 38);
+        c.quadraticCurveTo(x + 14, y - 34 + wave, x + 40, y - 26 + wave);
+        c.quadraticCurveTo(x + 12, y - 20 + wave, x - 16, y - 14);
+      } else {
+        c.moveTo(x - 16, y - 36); c.quadraticCurveTo(x + 8, y - 40 + wave, x + 32, y - 32 + wave);
+        c.quadraticCurveTo(x + 8, y - 24 + wave, x - 16, y - 18);
+      }
+      c.closePath();
       c.fillStyle = B ? '#4361ee' : '#e63946'; c.fill();
       circ(c, x - 16, y - 39, 4, '#ffd166');
       break;
@@ -195,9 +224,11 @@ function drawDiff(c, id, variant, t) {
       seg(c, x, y + 24, x, y - 2, '#2e7d5b', 4);
       c.beginPath(); c.ellipse(x - 9, y + 12, 9, 4.5, -0.6, 0, TAU); c.fillStyle = '#35916a'; c.fill();
       const petal = B ? '#f8f4ff' : '#ff8fab';
-      for (let i = 0; i < 6; i++) {
-        const a = i * TAU / 6;
-        c.beginPath(); c.ellipse(x + Math.cos(a) * 11, y - 12 + Math.sin(a) * 11, 9, 6, a, 0, TAU);
+      const petals = B ? 4 : 6; // petal count + size change, not hue alone
+      for (let i = 0; i < petals; i++) {
+        const a = i * TAU / petals;
+        c.beginPath();
+        c.ellipse(x + Math.cos(a) * 11, y - 12 + Math.sin(a) * 11, B ? 12 : 9, B ? 8 : 6, a, 0, TAU);
         c.fillStyle = petal; c.fill();
       }
       circ(c, x, y - 12, 7, '#ffd166');

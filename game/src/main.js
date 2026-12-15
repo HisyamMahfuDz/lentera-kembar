@@ -3,15 +3,34 @@
 // by events (never rebuilt), the canvas repaints the two panels each frame
 // with identical clocks, and overlays fade only when the screen changes.
 
-import { LEVELS, DIFFS, PANEL_W, PANEL_H } from './levels.js';
-import { paintScene } from './paint.js';
-import { sfx, setMuted, isMuted } from './audio.js';
+import { LEVELS, DIFFS, PANEL_W, PANEL_H } from './levels.js?v=12';
+import { paintScene } from './paint.js?v=12';
+import { sfx, setMuted, isMuted } from './audio.js?v=12';
 
 const $ = (id) => document.getElementById(id);
 const cv = $('cv');
 const ctx = cv.getContext('2d');
-const PANEL_Y = 10;
-const PANEL_X = [10, 630]; // left, right inside the 1240x560 canvas
+// Logical view geometry. Landscape: panels side by side in 1240x560.
+// Portrait phones: panels STACKED top/bottom in 620x1100 so each picture
+// stays big enough to tap — no rotate-wall, the game just plays.
+const VIEW = {
+  portrait: false,
+  w: 1240, h: 560,
+  panels: [{ x: 10, y: 10 }, { x: 630, y: 10 }],
+  dpr: 1,
+};
+function setView(portrait) {
+  VIEW.portrait = portrait;
+  VIEW.w = portrait ? 620 : 1240;
+  VIEW.h = portrait ? 1100 : 560;
+  VIEW.panels = portrait
+    ? [{ x: 10, y: 10 }, { x: 10, y: 560 }]
+    : [{ x: 10, y: 10 }, { x: 630, y: 10 }];
+  // Cap device pixel ratio at 2: crisp on phones, no 3x fill-rate tax.
+  VIEW.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(VIEW.w * VIEW.dpr);
+  cv.height = Math.round(VIEW.h * VIEW.dpr);
+}
 
 const params = new URLSearchParams(location.search);
 const SHOT = params.get('shot');
@@ -60,16 +79,23 @@ const left = () => total() - G.found.size;
 const now = () => (G.frozenT !== null ? G.frozenT : performance.now());
 
 // ---------- responsive stage scaling ----------
+// One scaling policy (game-ui-ux): a fixed logical stage per orientation,
+// absolutely centred, scaled to fit. Portrait gets its own taller stage
+// with the panels stacked; a dismissible banner merely SUGGESTS landscape
+// for a bigger picture — it never blocks play.
 const stage = $('stage');
-let playAnyway = false;
+let bannerDismissed = false;
 function fit() {
   const w = window.innerWidth, h = window.innerHeight;
-  const scale = Math.min(w / 1280, h / 720);
+  const portrait = h > w * 1.08;
+  if (portrait !== VIEW.portrait || cv.width === 0) setView(portrait);
+  document.documentElement.classList.toggle('portrait', portrait);
+  const stageW = portrait ? 680 : 1280;
+  const stageH = portrait ? 1330 : 720;
+  const scale = Math.min(w / stageW, h / stageH);
   stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
-  const portrait = h > w * 1.08 && w < 820;
-  const showRotate = portrait && !playAnyway && !SHOT;
-  $('ov-rotate').classList.toggle('hidden', !showRotate);
-  if (showRotate) $('ov-rotate').classList.add('enter');
+  const showBanner = portrait && !bannerDismissed && !SHOT && w < 900;
+  $('rotate-banner').classList.toggle('hidden', !showBanner);
 }
 new ResizeObserver(fit).observe(document.body);
 window.addEventListener('resize', fit);
@@ -193,7 +219,7 @@ function loseLevel() {
 function spawnConfetti() {
   const colors = ['#ff6b6b', '#ffd166', '#6bcbff', '#95e06c', '#ff8fab', '#ffb84d'];
   G.confetti = Array.from({ length: 130 }, (_, i) => ({
-    x: 60 + (i * 97) % 1120, y: -30 - (i * 53) % 260,
+    x: 40 + (i * 97) % Math.max(200, VIEW.w - 80), y: -30 - (i * 53) % 260,
     vx: Math.sin(i * 2.7) * 46, vy: 120 + (i * 37) % 130,
     rot: i * 0.7, vr: Math.sin(i) * 4, w: 7 + (i % 4) * 2.4,
     color: colors[i % colors.length],
@@ -222,6 +248,7 @@ function markAt(px, py) {
     G.floaters.push({ x: d.x, y: d.y - 34, text: `+${gain}`, at: t, color: '#95e06c' });
     if (G.hintFx && G.hintFx.id === best) G.hintFx = null;
     sfx.found(G.combo);
+    navigator.vibrate?.(18); // small tactile tick on a find
     updateHud();
     if (left() === 0) {
       setTimeout(winLevel, SHOT ? 0 : 650);
@@ -245,6 +272,7 @@ function markAt(px, py) {
     G.floaters.push({ x: px, y: py - 26, text: G.mode === 'timed' ? '-25 · -5dtk' : '-25', at: t, color: '#ff8a8a' });
     G.shakeUntil = t + 220;
     sfx.wrong();
+    navigator.vibrate?.([35, 40, 35]); // double-buzz on a miss
     toast('Bukan di situ… -25');
     updateHud();
     if (G.mode === 'timed' && G.timeLeft <= 0) loseLevel();
@@ -268,15 +296,15 @@ function useHint() {
 // ---------- pointer input ----------
 function canvasPoint(ev) {
   const r = cv.getBoundingClientRect();
-  const x = ((ev.clientX - r.left) / r.width) * cv.width;
-  const y = ((ev.clientY - r.top) / r.height) * cv.height;
+  const x = ((ev.clientX - r.left) / r.width) * VIEW.w;
+  const y = ((ev.clientY - r.top) / r.height) * VIEW.h;
   return { x, y };
 }
 cv.addEventListener('pointerdown', (ev) => {
   if (G.screen !== 'play') return;
   const { x, y } = canvasPoint(ev);
   for (let p = 0; p < 2; p++) {
-    const px = x - PANEL_X[p], py = y - PANEL_Y;
+    const px = x - VIEW.panels[p].x, py = y - VIEW.panels[p].y;
     if (px >= 0 && px <= PANEL_W && py >= 0 && py <= PANEL_H) {
       G.cross = { x: px, y: py, visible: false };
       markAt(px, py);
@@ -346,7 +374,7 @@ on('btn-win-replay', () => startLevel(G.levelIdx));
 on('btn-win-menu', () => showScreen('select'));
 on('btn-lose-retry', () => startLevel(G.levelIdx));
 on('btn-lose-menu', () => showScreen('select'));
-on('btn-play-anyway', () => { playAnyway = true; fit(); });
+on('btn-banner-close', () => { bannerDismissed = true; fit(); });
 on('mode-relax', () => setMode('relax'));
 on('mode-timed', () => setMode('timed'));
 function setMode(m) {
@@ -418,11 +446,12 @@ function drawMarker(x, y, r, t, at) {
 }
 
 function render(t) {
-  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(VIEW.dpr, 0, 0, VIEW.dpr, 0, 0);
+  ctx.clearRect(0, 0, VIEW.w, VIEW.h);
   // backdrop behind panels
-  const bg = ctx.createLinearGradient(0, 0, 0, cv.height);
+  const bg = ctx.createLinearGradient(0, 0, 0, VIEW.h);
   bg.addColorStop(0, '#241d52'); bg.addColorStop(1, '#171233');
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, VIEW.w, VIEW.h);
 
   const shake = t < G.shakeUntil ? Math.sin(t * 0.09) * 5 * ((G.shakeUntil - t) / 220) : 0;
   ctx.save();
@@ -430,26 +459,40 @@ function render(t) {
 
   const diffSet = new Set(level().diffs);
   for (let p = 0; p < 2; p++) {
-    paintScene(ctx, PANEL_X[p], PANEL_Y, level(), p === 0 ? 'A' : 'B', diffSet, t);
+    const { x: ox, y: oy } = VIEW.panels[p];
+    // identical clock t for both panels: ambient animation stays in sync
+    paintScene(ctx, ox, oy, level(), p === 0 ? 'A' : 'B', diffSet, t);
     // frame + label
     ctx.strokeStyle = p === 0 ? 'rgba(255,216,138,0.85)' : 'rgba(139,233,253,0.85)';
     ctx.lineWidth = 3.5;
-    ctx.beginPath(); ctx.roundRect(PANEL_X[p], PANEL_Y, PANEL_W, PANEL_H, 14); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(ox, oy, PANEL_W, PANEL_H, 14); ctx.stroke();
     ctx.fillStyle = 'rgba(13,10,36,0.78)';
-    ctx.beginPath(); ctx.roundRect(PANEL_X[p] + 12, PANEL_Y + 12, 118, 34, 17); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(ox + 12, oy + 12, 118, 34, 17); ctx.fill();
     ctx.fillStyle = '#fdf6e3';
     ctx.font = 'bold 17px system-ui, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(p === 0 ? '🖼 Asli' : '🖼 Kembaran', PANEL_X[p] + 71, PANEL_Y + 30);
+    ctx.fillText(p === 0 ? '🖼 Asli' : '🖼 Kembaran', ox + 71, oy + 30);
   }
 
-  // found markers on BOTH panels
+  // found markers on BOTH panels, plus one expanding celebration ring
   for (const id of G.found) {
     const d = DIFFS[id];
     const mark = G.marks.find((m) => m.id === id);
     const at = mark ? mark.at : t - 1000;
     for (let p = 0; p < 2; p++) {
-      drawMarker(PANEL_X[p] + d.x, PANEL_Y + d.y, Math.max(26, d.r - 2), t, at);
+      const mx = VIEW.panels[p].x + d.x, my = VIEW.panels[p].y + d.y;
+      drawMarker(mx, my, Math.max(26, d.r - 2), t, at);
+      const ringAge = (t - at) / 620;
+      if (ringAge >= 0 && ringAge < 1) {
+        ctx.save();
+        ctx.globalAlpha = (1 - ringAge) * 0.9;
+        ctx.strokeStyle = '#ffd93b';
+        ctx.lineWidth = 5 - ringAge * 3;
+        ctx.beginPath();
+        ctx.arc(mx, my, 24 + ringAge * 74, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
   }
 
@@ -458,7 +501,7 @@ function render(t) {
     const d = DIFFS[G.hintFx.id];
     const phase = ((t % 900) / 900);
     for (let p = 0; p < 2; p++) {
-      const x = PANEL_X[p] + d.x, y = PANEL_Y + d.y;
+      const x = VIEW.panels[p].x + d.x, y = VIEW.panels[p].y + d.y;
       ctx.save();
       ctx.strokeStyle = `rgba(255,217,59,${1 - phase})`;
       ctx.lineWidth = 4;
@@ -476,7 +519,7 @@ function render(t) {
   for (const f of G.wrongFx) {
     const a = 1 - (t - f.at) / 650;
     for (let p = 0; p < 2; p++) {
-      const x = PANEL_X[p] + f.x, y = PANEL_Y + f.y;
+      const x = VIEW.panels[p].x + f.x, y = VIEW.panels[p].y + f.y;
       ctx.save();
       ctx.globalAlpha = a;
       ctx.strokeStyle = '#ff5a5a'; ctx.lineWidth = 6; ctx.lineCap = 'round';
@@ -498,7 +541,7 @@ function render(t) {
       ctx.font = '900 27px system-ui, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(13,10,36,0.85)';
-      const x = PANEL_X[p] + f.x, y = PANEL_Y + f.y - age * 46;
+      const x = VIEW.panels[p].x + f.x, y = VIEW.panels[p].y + f.y - age * 46;
       ctx.strokeText(f.text, x, y);
       ctx.fillStyle = f.color;
       ctx.fillText(f.text, x, y);
@@ -509,7 +552,7 @@ function render(t) {
   // keyboard crosshair on both panels
   if (G.cross.visible && G.screen === 'play') {
     for (let p = 0; p < 2; p++) {
-      const x = PANEL_X[p] + G.cross.x, y = PANEL_Y + G.cross.y;
+      const x = VIEW.panels[p].x + G.cross.x, y = VIEW.panels[p].y + G.cross.y;
       ctx.save();
       ctx.strokeStyle = '#ffd93b'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(x, y, 19, 0, Math.PI * 2); ctx.stroke();
@@ -528,14 +571,14 @@ function render(t) {
   // pause: hide the scene (fair play)
   if (G.screen === 'pause') {
     ctx.fillStyle = 'rgba(23,18,51,0.94)';
-    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillRect(0, 0, VIEW.w, VIEW.h);
     ctx.fillStyle = '#ffe9a8';
     ctx.font = '900 54px system-ui, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('🏮 Jeda 🏮', cv.width / 2, cv.height / 2 - 16);
+    ctx.fillText('🏮 Jeda 🏮', VIEW.w / 2, VIEW.h / 2 - 16);
     ctx.font = '600 22px system-ui, sans-serif';
     ctx.fillStyle = 'rgba(253,246,227,0.8)';
-    ctx.fillText('Gambar disembunyikan selama jeda', cv.width / 2, cv.height / 2 + 34);
+    ctx.fillText('Gambar disembunyikan selama jeda', VIEW.w / 2, VIEW.h / 2 + 34);
   }
 
   // confetti (win)
@@ -558,6 +601,11 @@ function circleDot(x, y) {
 // ---------- main loop ----------
 let lastT = performance.now();
 function frame(tRaw) {
+  if (document.hidden) { // tab inactive: freeze timers + painting entirely
+    lastT = tRaw;
+    requestAnimationFrame(frame);
+    return;
+  }
   const t = G.frozenT !== null ? G.frozenT : tRaw;
   const dt = Math.min(0.05, (tRaw - lastT) / 1000);
   lastT = tRaw;
@@ -574,7 +622,7 @@ function frame(tRaw) {
   if (G.confetti.length && G.frozenT === null) {
     for (const c of G.confetti) {
       c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt;
-      if (c.y > cv.height + 30) { c.y = -30; }
+      if (c.y > VIEW.h + 30) { c.y = -30; }
     }
   }
   render(t);
@@ -601,29 +649,29 @@ function applyShot(name) {
     toast(extra.toast || `✓ ${DIFFS[foundIds[foundIds.length - 1]].label} — sisa ${left()}`);
     updateHud();
   };
-  if (name === 'play1') {
+  if (name === 'play1') { // garden opener: 3 of 5 found, combo running
     setMode('relax');
-    preset(0, ['moon', 'lantern', 'awning'], 350, 3, { elapsed: 74, cross: { x: 505, y: 350 } });
-  } else if (name === 'play2') {
+    preset(0, ['birds', 'tree', 'sign'], 350, 3, { elapsed: 48, cross: { x: 452, y: 238 } });
+  } else if (name === 'play2') { // harbor with a hint pulse live
     setMode('timed');
-    preset(1, ['birds', 'clock', 'window', 'flag', 'umbrella'], 725, 4,
+    preset(1, ['birds', 'window', 'flag'], 425, 3,
       { timeLeft: 132, hintsUsed: 1, hintId: 'balloon', toast: '💡 Lihat lingkaran berdenyutnya…' });
-  } else if (name === 'play3') {
+  } else if (name === 'play3') { // festival finale
     setMode('timed');
     preset(5, ['moon', 'lantern', 'tree', 'flag'], 550, 3, { timeLeft: 96, wrong: 1 });
-  } else if (name === 'play4') {
+  } else if (name === 'play4') { // rooftop
     setMode('timed');
     preset(3, ['moon', 'lantern', 'flag'], 400, 3, { timeLeft: 140 });
-  } else if (name === 'play5') {
+  } else if (name === 'play5') { // workshop interior
     setMode('relax');
     preset(4, ['lantern', 'clock', 'awning'], 375, 3, { elapsed: 88 });
-  } else if (name === 'play6') {
+  } else if (name === 'play6') { // market, mid-game
     setMode('timed');
-    preset(2, ['birds', 'tree', 'flower'], 350, 3, { timeLeft: 150 });
+    preset(2, ['moon', 'lantern', 'awning'], 350, 3, { timeLeft: 150, cross: { x: 505, y: 350 } });
   } else if (name === 'select') {
     progress = { 1: 3, 2: 3, 3: 2, 4: 2, 5: 1 };
     G.levelIdx = 0;
-    G.found = new Set(['moon', 'lantern', 'awning']);
+    G.found = new Set(['birds', 'tree', 'sign']);
     G.score = 350; G.elapsed = 74;
     showScreen('select');
     $('toast').classList.add('hidden');
@@ -644,7 +692,8 @@ function applyShot(name) {
 // ---------- test hooks (develop-web-game skill) ----------
 window.render_game_to_text = () => JSON.stringify({
   game: 'Lentera Kembar',
-  coords: 'panel space 600x540, origin top-left of each panel; canvas 1240x560, panels at x=10 and x=630, y=10',
+  coords: 'panel space 600x540, origin top-left of each panel; landscape canvas 1240x560 panels side by side, portrait canvas 620x1100 panels stacked',
+  portrait: VIEW.portrait, view: { w: VIEW.w, h: VIEW.h, dpr: VIEW.dpr },
   screen: G.screen, mode: G.mode,
   level: level().id, levelName: level().name,
   found: [...G.found], foundCount: G.found.size, total: total(), left: left(),
