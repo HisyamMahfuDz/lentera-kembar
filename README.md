@@ -8,8 +8,8 @@
 Dua gambar kembar, segelintir perbedaan. Temukan semuanya sebelum lampion padam!
 
 Game *spot the difference* dengan enam tempat yang digambar prosedural di canvas:
-Pasar Malam Lentera, Pelabuhan Senja, Taman Kota Pagi, Stasiun Kecil,
-Warung Dapur Nenek, dan Atap Kota Tengah Malam. Tiap level punya 7–10
+Pasar Malam Lentera, Pelabuhan Senja, Taman Kota Pagi, Atap Kota Senja,
+Bengkel Lentera, dan Festival Lentera Sungai. Tiap level punya 7–10
 perbedaan (warna lampion, jarum jam, balon hilang, payung hilang, kucing
 berpindah, dan lain-lain) — klik di gambar kiri **atau** kanan, keduanya
 ditandai sekaligus.

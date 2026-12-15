@@ -49,6 +49,7 @@ const G = {
   confetti: [],
   cross: { x: 300, y: 270, visible: false },
   shakeUntil: 0,
+  wrongCooldownUntil: 0,
   startedAt: 0,
   frozenT: null,            // shot mode: fixed clock for deterministic frames
 };
@@ -208,7 +209,7 @@ function markAt(px, py) {
     if (G.found.has(id)) continue;
     const d = DIFFS[id];
     const dist = Math.hypot(px - d.x, py - d.y);
-    if (dist <= d.r && dist < bestD) { best = id; bestD = dist; }
+    if (dist <= Math.max(46, d.r + 14) && dist < bestD) { best = id; bestD = dist; }
   }
   if (best) {
     G.found.add(best);
@@ -232,8 +233,10 @@ function markAt(px, py) {
   } else {
     // already-found spot? be kind, no penalty
     const already = level().diffs.some((id) => G.found.has(id)
-      && Math.hypot(px - DIFFS[id].x, py - DIFFS[id].y) <= DIFFS[id].r);
+      && Math.hypot(px - DIFFS[id].x, py - DIFFS[id].y) <= Math.max(46, DIFFS[id].r + 14));
     if (already) { toast('Itu sudah ketemu ✓'); return; }
+    if (t < G.wrongCooldownUntil) return; // brief grace after a miss
+    G.wrongCooldownUntil = t + 650;
     G.wrong++;
     G.combo = 0;
     G.score = Math.max(0, G.score - 25);
@@ -357,9 +360,9 @@ const CARD_BG = {
   market: 'linear-gradient(150deg,#3a2a63,#7a3b5e)',
   harbor: 'linear-gradient(150deg,#2c3e70,#b3543f)',
   garden: 'linear-gradient(150deg,#3f8e6e,#7ec8a3)',
-  station: 'linear-gradient(150deg,#453a63,#9e5a7a)',
-  kitchen: 'linear-gradient(150deg,#7a4530,#c97b4a)',
-  rooftop: 'linear-gradient(150deg,#1c2148,#4a3a7a)',
+  rooftop: 'linear-gradient(150deg,#6a3a7d,#f2a65a)',
+  workshop: 'linear-gradient(150deg,#5e3a28,#c97b4a)',
+  festival: 'linear-gradient(150deg,#0b1030,#b8862e)',
 };
 function buildLevelGrid() {
   const totalStars = LEVELS.reduce((s, lv) => s + (progress[lv.id] || 0), 0);
@@ -607,7 +610,16 @@ function applyShot(name) {
       { timeLeft: 132, hintsUsed: 1, hintId: 'balloon', toast: '💡 Lihat lingkaran berdenyutnya…' });
   } else if (name === 'play3') {
     setMode('timed');
-    preset(5, ['moon', 'clock', 'lantern', 'tree'], 550, 3, { timeLeft: 96, wrong: 1 });
+    preset(5, ['moon', 'lantern', 'tree', 'flag'], 550, 3, { timeLeft: 96, wrong: 1 });
+  } else if (name === 'play4') {
+    setMode('timed');
+    preset(3, ['moon', 'lantern', 'flag'], 400, 3, { timeLeft: 140 });
+  } else if (name === 'play5') {
+    setMode('relax');
+    preset(4, ['lantern', 'clock', 'awning'], 375, 3, { elapsed: 88 });
+  } else if (name === 'play6') {
+    setMode('timed');
+    preset(2, ['birds', 'tree', 'flower'], 350, 3, { timeLeft: 150 });
   } else if (name === 'select') {
     progress = { 1: 3, 2: 3, 3: 2, 4: 2, 5: 1 };
     G.levelIdx = 0;
